@@ -213,3 +213,20 @@ Before you respond to any user message, confirm:
 - [ ] I will preserve the repo layout in §6.
 
 If any box is unchecked, fix that first.
+
+---
+
+## 9. PMAN WORKING AGREEMENTS
+
+This addendum supplements the original assignment rules above. It does not change the onboarding gate, append-only logging format, or evaluation contract.
+
+- **Current phase:** planning only. On September 15, 2026, the user authorized only `PLAN.md` and this `AGENTS.md` update, then requested a stop. Do not begin application implementation, dependency installation, server startup, commits, pushes, or submission until the user requests the next phase.
+- **Plan:** read `PLAN.md` before future implementation. Its milestones and feature choices are proposals; mark work complete only with direct evidence. A later user request to implement supersedes the planning-only phase boundary.
+- **Baseline:** preserve the official calendar reference stack and conventions. The inspected reference commit is `a671eef03644abe74e3ccb7d02c163b00d3241b5`. Use JavaScript/JSX, React, Vite, Express, Mongoose/MongoDB, Bun workspaces, native fetch, and existing UI/theme patterns. Exact versions are recorded in `PLAN.md`.
+- **Dependencies:** follow the explicit freeze in `GUIDELINES.md`. Do not add a framework, component library, HTTP client, state manager, or testing package merely for convenience. Use approved dependencies and native APIs.
+- **Architecture:** retain `frontend/`, `backend/`, feature/shared folders, thin controllers, services for business logic, and repositories for database access. Application data belongs in MongoDB. Full startup intentionally restores the seed baseline; ordinary refresh must preserve writes.
+- **Reuse:** use the official sample as the scaffold/reference. Do not import another complete API-client application by default. Document any third-party source and applicable notices if specific code reuse is later selected.
+- **Execution and demo:** provide a real backend HTTP executor and locally demonstrable seeded flows. Separate PMan session authentication from target API credentials. Never forward PMan tokens to target APIs, execute response HTML, or log real secrets.
+- **Verification:** run the designated `skills/validate` workflow only when appropriate. Do not call an unexecuted or infrastructure-blocked check a pass. Keep validation reports outside the repository as the verifier requires.
+- **Privacy and handoff:** the organizer's starter remote is a source, not a submission destination. The eventual participant repository must be private from creation. Do not push to the organizer's remote or publish the assignment. External submission actions and ownership transfer require the user's instructions at the relevant stage.
+- **Delegation:** keep this a solo workflow; do not spawn sub-agents unless the user explicitly requests them and the assignment's authorship rules remain satisfied.

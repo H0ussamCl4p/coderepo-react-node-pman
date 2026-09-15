@@ -1,0 +1,717 @@
+/* ==========================================================================
+   PMan API Client Styles
+   ========================================================================== */
+
+.pman-workspace {
+	display: grid;
+	grid-template-columns: 320px minmax(0, 1fr);
+	height: calc(100dvh - 64px);
+	width: 100%;
+	overflow: hidden;
+	background: var(--surface-muted);
+	position: relative;
+}
+
+.pman-sidebar-container {
+	display: flex;
+	min-width: 0;
+	height: 100%;
+	overflow: hidden;
+	position: relative;
+}
+
+.pman-sidebar {
+	display: flex;
+	flex-direction: column;
+	background: var(--surface);
+	border-right: 1px solid var(--border);
+	height: 100%;
+	overflow: hidden;
+}
+
+.pman-sidebar-nav {
+	display: flex;
+	border-bottom: 1px solid var(--border);
+	background: var(--surface-muted);
+	padding: 4px 8px 0;
+	gap: 4px;
+}
+
+.pman-sidebar-nav-btn {
+	flex: 1;
+	display: flex;
+	align-items: center;
+	justify-content: center;
+	gap: 6px;
+	padding: 8px 12px;
+	border: 0;
+	border-radius: 8px 8px 0 0;
+	background: transparent;
+	color: var(--muted);
+	font-size: 13px;
+	font-weight: 500;
+	transition:
+		background 120ms ease,
+		color 120ms ease;
+}
+
+.pman-sidebar-nav-btn:hover {
+	background: var(--hover);
+	color: var(--ink);
+}
+
+.pman-sidebar-nav-btn.active {
+	background: var(--surface);
+	color: var(--blue);
+	font-weight: 600;
+	border-top: 2px solid var(--blue);
+}
+
+.pman-sidebar-toolbar {
+	display: flex;
+	align-items: center;
+	justify-content: space-between;
+	padding: 10px 12px;
+	gap: 8px;
+	border-bottom: 1px solid var(--divider);
+}
+
+.pman-sidebar-search {
+	flex: 1;
+	height: 32px;
+	padding: 0 10px;
+	border: 1px solid var(--border);
+	border-radius: 6px;
+	background: var(--field);
+	color: var(--ink);
+	font-size: 13px;
+}
+
+.pman-sidebar-content {
+	flex: 1;
+	overflow-y: auto;
+	padding: 8px;
+	scrollbar-width: thin;
+}
+
+.pman-main-pane {
+	display: grid;
+	grid-template-rows: minmax(320px, auto) minmax(280px, 1fr);
+	height: 100%;
+	overflow: hidden;
+	background: var(--surface-muted);
+}
+
+.pman-editor-panel {
+	display: flex;
+	flex-direction: column;
+	padding: 16px 20px;
+	background: var(--surface);
+	border-bottom: 2px solid var(--border);
+	overflow-y: auto;
+	max-height: 52vh;
+}
+
+.pman-response-panel {
+	display: flex;
+	flex-direction: column;
+	background: var(--surface);
+	overflow-y: auto;
+	height: 100%;
+}
+
+/* Method Badges */
+.method-badge {
+	display: inline-flex;
+	align-items: center;
+	justify-content: center;
+	min-width: 44px;
+	padding: 2px 6px;
+	border-radius: 4px;
+	font-size: 11px;
+	font-weight: 700;
+	letter-spacing: 0.4px;
+	text-transform: uppercase;
+	font-family: monospace;
+}
+
+.method-get {
+	color: var(--success);
+	background: var(--success-container);
+}
+.method-post {
+	color: var(--warning);
+	background: var(--warning-container);
+}
+.method-put {
+	color: var(--blue);
+	background: var(--blue-tint);
+}
+.method-patch {
+	color: var(--accent-container-ink);
+	background: var(--accent-container);
+}
+.method-delete {
+	color: var(--danger);
+	background: var(--danger-container);
+}
+.method-head,
+.method-options {
+	color: var(--muted);
+	background: var(--field);
+}
+
+/* URL Bar */
+.pman-url-bar {
+	display: flex;
+	gap: 8px;
+	align-items: center;
+	margin-bottom: 14px;
+}
+
+.pman-method-select {
+	width: 115px;
+	height: 42px;
+	padding: 0 10px;
+	border: 1px solid var(--border);
+	border-radius: 8px;
+	background: var(--field);
+	color: var(--ink-strong);
+	font-weight: 700;
+	font-size: 13px;
+}
+
+.pman-url-input {
+	flex: 1;
+	height: 42px;
+	padding: 0 14px;
+	border: 1px solid var(--border);
+	border-radius: 8px;
+	background: var(--field);
+	color: var(--ink-strong);
+	font-family: monospace;
+	font-size: 14px;
+}
+
+.pman-btn-send {
+	height: 42px;
+	padding: 0 22px;
+	border: 0;
+	border-radius: 8px;
+	background: var(--blue);
+	color: var(--on-blue);
+	font-weight: 600;
+	font-size: 14px;
+	display: inline-flex;
+	align-items: center;
+	gap: 8px;
+	transition: opacity 120ms ease;
+}
+
+.pman-btn-send:hover {
+	opacity: 0.9;
+}
+.pman-btn-send:disabled {
+	opacity: 0.5;
+	cursor: not-allowed;
+}
+
+.pman-btn-save {
+	height: 42px;
+	padding: 0 16px;
+	border: 1px solid var(--border);
+	border-radius: 8px;
+	background: var(--surface);
+	color: var(--ink);
+	font-weight: 500;
+	font-size: 13px;
+	display: inline-flex;
+	align-items: center;
+	gap: 6px;
+}
+
+.pman-btn-save:hover {
+	background: var(--hover);
+}
+
+/* Tabs */
+.pman-tabs-bar {
+	display: flex;
+	gap: 4px;
+	border-bottom: 1px solid var(--border);
+	margin-bottom: 12px;
+}
+
+.pman-tab-item {
+	display: inline-flex;
+	align-items: center;
+	gap: 6px;
+	padding: 8px 16px;
+	border: 0;
+	background: transparent;
+	color: var(--muted);
+	font-size: 13px;
+	font-weight: 500;
+	border-bottom: 2px solid transparent;
+	transition: color 120ms ease;
+}
+
+.pman-tab-item:hover {
+	color: var(--ink);
+}
+
+.pman-tab-item.active {
+	color: var(--blue);
+	border-bottom-color: var(--blue);
+	font-weight: 600;
+}
+
+.pman-tab-badge {
+	padding: 1px 6px;
+	border-radius: 10px;
+	background: var(--field);
+	color: var(--muted);
+	font-size: 10px;
+	font-weight: 600;
+}
+
+/* Key Value Table */
+.kv-table {
+	width: 100%;
+	border-collapse: collapse;
+	font-size: 13px;
+	margin-bottom: 10px;
+}
+
+.kv-table th {
+	text-align: left;
+	padding: 6px 8px;
+	color: var(--muted);
+	font-weight: 500;
+	border-bottom: 1px solid var(--border);
+}
+
+.kv-table td {
+	padding: 4px 6px;
+	border-bottom: 1px solid var(--soft-grid);
+}
+
+.kv-input {
+	width: 100%;
+	height: 32px;
+	padding: 0 8px;
+	border: 1px solid var(--border);
+	border-radius: 4px;
+	background: var(--field);
+	color: var(--ink);
+	font-size: 13px;
+}
+
+.kv-input:focus {
+	border-color: var(--blue);
+}
+
+.kv-checkbox {
+	width: 18px;
+	height: 18px;
+	cursor: pointer;
+	accent-color: var(--blue);
+}
+
+.kv-action-btn {
+	display: inline-grid;
+	place-items: center;
+	width: 28px;
+	height: 28px;
+	border: 0;
+	border-radius: 4px;
+	background: transparent;
+	color: var(--muted);
+}
+
+.kv-action-btn:hover {
+	background: var(--hover);
+	color: var(--danger);
+}
+
+/* Response Header */
+.pman-response-header {
+	display: flex;
+	align-items: center;
+	justify-content: space-between;
+	padding: 10px 16px;
+	border-bottom: 1px solid var(--border);
+	background: var(--surface-muted);
+}
+
+.pman-response-metrics {
+	display: flex;
+	align-items: center;
+	gap: 12px;
+}
+
+.pman-status-badge {
+	display: inline-flex;
+	align-items: center;
+	gap: 6px;
+	padding: 4px 10px;
+	border-radius: 12px;
+	font-size: 12px;
+	font-weight: 700;
+}
+
+.pman-status-2xx {
+	background: var(--success-container);
+	color: var(--success);
+}
+.pman-status-3xx {
+	background: var(--blue-tint);
+	color: var(--blue);
+}
+.pman-status-4xx,
+.pman-status-5xx {
+	background: var(--danger-container);
+	color: var(--danger);
+}
+
+.pman-metric-tag {
+	font-size: 12px;
+	color: var(--muted);
+	display: inline-flex;
+	align-items: center;
+	gap: 4px;
+}
+
+.pman-metric-tag strong {
+	color: var(--ink);
+}
+
+/* JSON / Code Viewer */
+.pman-code-viewer {
+	font-family: "SFMono-Regular", Consolas, "Liberation Mono", Menlo, Courier, monospace;
+	font-size: 13px;
+	line-height: 1.5;
+	padding: 14px 18px;
+	overflow: auto;
+	white-space: pre-wrap;
+	word-break: break-all;
+	color: var(--ink);
+	background: var(--surface);
+	flex: 1;
+}
+
+.pman-empty-state {
+	display: flex;
+	flex-direction: column;
+	align-items: center;
+	justify-content: center;
+	padding: 48px 24px;
+	text-align: center;
+	color: var(--muted);
+	gap: 12px;
+	flex: 1;
+}
+
+.pman-empty-state h3 {
+	margin: 0;
+	color: var(--ink-strong);
+	font-size: 16px;
+	font-weight: 500;
+}
+
+/* Sidebar Tree Items */
+.tree-collection-card {
+	margin-bottom: 6px;
+	border: 1px solid var(--divider);
+	border-radius: 8px;
+	background: var(--surface);
+	overflow: hidden;
+}
+
+.tree-collection-header {
+	display: flex;
+	align-items: center;
+	justify-content: space-between;
+	padding: 8px 10px;
+	cursor: pointer;
+	user-select: none;
+	background: var(--surface-muted);
+}
+
+.tree-collection-header:hover {
+	background: var(--hover);
+}
+
+.tree-folder-card {
+	margin-left: 12px;
+	border-left: 1px solid var(--border);
+}
+
+.tree-folder-header {
+	display: flex;
+	align-items: center;
+	justify-content: space-between;
+	padding: 6px 8px;
+	cursor: pointer;
+	user-select: none;
+}
+
+.tree-folder-header:hover {
+	background: var(--hover);
+	border-radius: 4px;
+}
+
+.tree-request-row {
+	display: flex;
+	align-items: center;
+	gap: 8px;
+	padding: 6px 10px;
+	margin: 1px 0;
+	border-radius: 6px;
+	cursor: pointer;
+	font-size: 13px;
+	color: var(--ink);
+	user-select: none;
+}
+
+.tree-request-row:hover {
+	background: var(--hover);
+}
+
+.tree-request-row.active {
+	background: var(--accent-tint);
+	color: var(--accent-ink);
+	font-weight: 500;
+}
+
+/* Modals - Dialog-based */
+.pman-modal {
+	background: var(--surface);
+	border: 1px solid var(--border);
+	border-radius: 16px;
+	width: min(680px, 100%);
+	max-height: 88dvh;
+	display: flex;
+	flex-direction: column;
+	box-shadow: 0 16px 40px rgba(0, 0, 0, 0.4);
+	overflow: hidden;
+	padding: 0;
+}
+
+.pman-modal.pman-modal-sm {
+	width: min(440px, 100%);
+}
+
+.pman-modal.pman-modal-md {
+	width: min(480px, 100%);
+}
+
+.pman-modal.pman-modal-lg {
+	width: min(800px, 100%);
+	height: 560px;
+}
+
+.pman-modal-header {
+	display: flex;
+	align-items: center;
+	justify-content: space-between;
+	padding: 16px 20px;
+	border-bottom: 1px solid var(--border);
+}
+
+.pman-modal-header h2 {
+	margin: 0;
+	font-size: 18px;
+	font-weight: 500;
+	color: var(--ink-strong);
+}
+
+.pman-modal-body {
+	padding: 20px;
+	overflow-y: auto;
+	flex: 1;
+}
+
+.pman-modal-footer {
+	display: flex;
+	justify-content: flex-end;
+	gap: 10px;
+	padding: 14px 20px;
+	border-top: 1px solid var(--border);
+	background: var(--surface-muted);
+}
+
+/* App Polish - Extracted Inline Styles */
+.app-shell {
+	grid-template-columns: 1fr;
+}
+
+.app-brand {
+	gap: 10px;
+}
+
+.app-env-dropdown {
+	margin-left: 20px;
+}
+
+.app-theme-toggle {
+	margin-right: 12px;
+}
+
+.app-profile-overlay {
+	position: fixed;
+	inset: 0;
+	z-index: 130;
+}
+
+.app-profile-menu {
+	z-index: 140;
+}
+
+.app-profile-signout {
+	margin-top: 10px;
+	text-align: center;
+}
+
+.app-profile-signout-btn {
+	background: transparent;
+	border: 0;
+	color: var(--danger);
+	font-size: 13px;
+	font-weight: 500;
+	padding: 6px 12px;
+	cursor: pointer;
+}
+
+.app-profile-signout-btn:hover {
+	opacity: 0.8;
+}
+
+/* Toggle Controls */
+.pman-sidebar-toggle {
+	display: none;
+	position: absolute;
+	top: 4px;
+	right: 4px;
+	z-index: 101;
+	padding: 6px 10px;
+	border-radius: 6px;
+	border: 1px solid var(--border);
+	background: var(--surface);
+	cursor: pointer;
+	font-size: 12px;
+}
+
+.pman-main-toolbar-mobile {
+	display: none;
+	padding: 8px 12px;
+	border-bottom: 1px solid var(--border);
+	background: var(--surface-muted);
+	align-items: center;
+	gap: 8px;
+}
+
+/* Responsive Layout */
+@media (max-width: 1024px) {
+	.pman-workspace {
+		grid-template-columns: 260px minmax(0, 1fr);
+	}
+}
+
+@media (max-width: 768px) {
+	.pman-workspace {
+		display: flex;
+		flex-direction: row;
+	}
+
+	.pman-sidebar-container {
+		position: absolute;
+		top: 0;
+		left: -100%;
+		width: 100%;
+		height: 100%;
+		z-index: 99;
+		transition: left 200ms ease;
+		background: var(--surface);
+	}
+
+	.pman-sidebar-container.visible {
+		left: 0;
+	}
+
+	.pman-sidebar {
+		display: flex;
+		flex-direction: column;
+		flex: 1;
+		height: 100%;
+		width: 100%;
+		position: relative;
+	}
+
+	.pman-main-pane {
+		flex: 1;
+		width: 100%;
+		max-width: 100%;
+	}
+
+	.pman-sidebar-toggle {
+		display: block;
+	}
+
+	.pman-main-toolbar-mobile {
+		display: flex;
+	}
+}
+
+@media (max-width: 480px) {
+	.pman-url-bar {
+		flex-direction: column;
+		gap: 6px;
+	}
+
+	.pman-method-select {
+		width: 100%;
+	}
+
+	.pman-url-input {
+		width: 100%;
+	}
+
+	.pman-btn-send {
+		width: 100%;
+		justify-content: center;
+	}
+
+	.pman-btn-save {
+		width: 100%;
+		justify-content: center;
+	}
+
+	.kv-table {
+		font-size: 12px;
+	}
+
+	.kv-input {
+		height: 28px;
+		font-size: 12px;
+	}
+
+	.pman-modal {
+		max-width: 95vw;
+		width: 95vw;
+	}
+
+	.pman-modal.pman-modal-sm {
+		width: 95vw;
+	}
+
+	.pman-modal.pman-modal-md {
+		width: 95vw;
+	}
+
+	.pman-modal.pman-modal-lg {
+		width: 95vw;
+		height: auto;
+		max-height: 90dvh;
+	}
+}
