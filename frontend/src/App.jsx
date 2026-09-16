@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { collectionApi } from "./features/collections/collection.api.js";
 import { requestApi } from "./features/requests/request.api.js";
 import { environmentApi } from "./features/environments/environment.api.js";
@@ -10,6 +10,7 @@ import { ProfileAvatar } from "./features/profiles/ProfileAvatar.jsx";
 import { WorkspaceLogin } from "./features/auth/WorkspaceLogin.jsx";
 import { hasProfileToken, hasSessionToken, setProfileToken, setSessionToken } from "./shared/api/client.js";
 import { ConfirmationDialog } from "./shared/components/ConfirmationDialog.jsx";
+import { MaterialIcon } from "./shared/components/MaterialIcon.jsx";
 
 import { CollectionSidebar } from "./features/collections/components/CollectionSidebar.jsx";
 import { CollectionModal } from "./features/collections/components/CollectionModal.jsx";
@@ -43,7 +44,11 @@ function AppBootScreen() {
 	return (
 		<main className="app-boot" aria-label="Loading PMan" role="status">
 			<div className="app-boot-brand">
-				<span className="brand-date" style={{ background: "linear-gradient(135deg, #ea4335 0 72%, #c5221f 72%)" }}>
+				<span
+					aria-hidden="true"
+					className="brand-date"
+					style={{ background: "linear-gradient(135deg, #ea4335 0 72%, #c5221f 72%)" }}
+				>
 					⚡
 				</span>
 				<strong>PMan API Client</strong>
@@ -86,19 +91,34 @@ export function PManWorkspace({ activeProfile, onLogout, onSwitchProfile }) {
 
 	// Confirmation & Error state
 	const [confirmState, setConfirmState] = useState(null);
+	const [confirmBusy, setConfirmBusy] = useState(false);
 	const [saveError, setSaveError] = useState(null);
+	const [savingRequest, setSavingRequest] = useState(false);
+
+	// Screen reader announcements for asynchronous outcomes
+	const [announcement, setAnnouncement] = useState({ id: 0, text: "" });
+	const announce = useCallback((text) => {
+		setAnnouncement((previous) => ({ id: previous.id + 1, text }));
+	}, []);
 
 	// Mobile sidebar toggle
 	const [sidebarVisible, setSidebarVisible] = useState(false);
 
 	// Profile menu & Theme
 	const [profileMenuOpen, setProfileMenuOpen] = useState(false);
+	const profileButtonRef = useRef(null);
 	const [theme, setTheme] = useState(() => localStorage.getItem("pman-theme") || "dark");
 
 	const toggleTheme = (nextTheme) => {
 		setTheme(nextTheme);
 		localStorage.setItem("pman-theme", nextTheme);
 		document.documentElement.setAttribute("data-theme", nextTheme);
+		announce(`${nextTheme === "light" ? "Light" : "Dark"} theme applied.`);
+	};
+
+	const closeProfileMenu = () => {
+		setProfileMenuOpen(false);
+		profileButtonRef.current?.focus();
 	};
 
 	useEffect(() => {
@@ -111,6 +131,7 @@ export function PManWorkspace({ activeProfile, onLogout, onSwitchProfile }) {
 			if (e.key === "Escape") {
 				if (profileMenuOpen) {
 					setProfileMenuOpen(false);
+					profileButtonRef.current?.focus();
 				}
 				if (sidebarVisible) {
 					setSidebarVisible(false);
@@ -131,10 +152,11 @@ export function PManWorkspace({ activeProfile, onLogout, onSwitchProfile }) {
 		} catch (err) {
 			setTreeError(err.message);
 			setTree({ collections: [], folders: [], requests: [] });
+			announce(`Collections could not be loaded. ${err.message}`);
 		} finally {
 			setTreeLoading(false);
 		}
-	}, []);
+	}, [announce]);
 
 	// Load Environments
 	const loadEnvironments = useCallback(async () => {
@@ -145,8 +167,9 @@ export function PManWorkspace({ activeProfile, onLogout, onSwitchProfile }) {
 		} catch (err) {
 			setEnvError(err.message);
 			setEnvironments([]);
+			announce(`Environments could not be loaded. ${err.message}`);
 		}
-	}, []);
+	}, [announce]);
 
 	// Load History
 	const loadHistory = useCallback(async () => {
@@ -158,10 +181,11 @@ export function PManWorkspace({ activeProfile, onLogout, onSwitchProfile }) {
 		} catch (err) {
 			setHistoryError(err.message);
 			setHistoryItems([]);
+			announce(`History could not be loaded. ${err.message}`);
 		} finally {
 			setHistoryLoading(false);
 		}
-	}, []);
+	}, [announce]);
 
 	useEffect(() => {
 		loadTree();
@@ -171,15 +195,23 @@ export function PManWorkspace({ activeProfile, onLogout, onSwitchProfile }) {
 
 	// Handle Send Request
 	const handleSend = async () => {
+		if (sending) return;
 		try {
 			setSending(true);
 			setSendError(null);
+			announce(`Sending ${activeRequest.method || "GET"} request.`);
 			const { result } = await executionApi.send(activeRequest, activeEnvId);
 			setActiveResponse(result);
+			const failedChecks = (result.checkResults || []).filter((check) => check.passed === false).length;
+			announce(
+				`Response received. Status ${result.status ?? "unknown"}, ${result.durationMs ?? 0} milliseconds.` +
+					(failedChecks ? ` ${failedChecks} check${failedChecks === 1 ? "" : "s"} failed.` : ""),
+			);
 			loadHistory(); // refresh history list
 		} catch (err) {
 			setSendError(err.message);
 			setActiveResponse(null);
+			announce(`Request failed. ${err.message}`);
 		} finally {
 			setSending(false);
 		}
@@ -187,15 +219,21 @@ export function PManWorkspace({ activeProfile, onLogout, onSwitchProfile }) {
 
 	// Handle Save Request
 	const handleSaveClick = async () => {
+		if (savingRequest) return;
 		if (activeRequest._id) {
 			// Already saved request -> update directly
 			try {
+				setSavingRequest(true);
 				const updated = await requestApi.update(activeRequest._id, activeRequest);
 				setActiveRequest({ ...activeRequest, ...updated });
 				loadTree();
 				setSaveError(null);
+				announce(`Request "${updated.name || activeRequest.name}" saved.`);
 			} catch (err) {
 				setSaveError(err.message);
+				announce(`Request could not be saved. ${err.message}`);
+			} finally {
+				setSavingRequest(false);
 			}
 		} else {
 			// New unsaved request -> open Save Modal
@@ -212,6 +250,7 @@ export function PManWorkspace({ activeProfile, onLogout, onSwitchProfile }) {
 		});
 		setActiveRequest({ ...activeRequest, ...newReq });
 		loadTree();
+		announce(`Request "${name}" saved to the collection.`);
 	};
 
 	// Request Selection
@@ -223,6 +262,7 @@ export function PManWorkspace({ activeProfile, onLogout, onSwitchProfile }) {
 		});
 		setActiveResponse(null);
 		setSendError(null);
+		announce(`Opened request "${req.name || "Untitled Request"}".`);
 	};
 
 	// History Selection
@@ -262,6 +302,7 @@ export function PManWorkspace({ activeProfile, onLogout, onSwitchProfile }) {
 			jsonBody: historyItem.responseSnapshot?.isJson ? JSON.parse(historyItem.responseSnapshot?.body || "null") : null,
 			checkResults: historyItem.checkResults || [],
 		});
+		announce(`Opened history entry "${historyItem.requestName || "History Request"}".`);
 	};
 
 	// Environment Switching
@@ -270,9 +311,33 @@ export function PManWorkspace({ activeProfile, onLogout, onSwitchProfile }) {
 			setEnvError(null);
 			await environmentApi.setActive(envId);
 			setActiveEnvId(envId);
+			const selected = environments.find((env) => String(env._id) === String(envId));
+			announce(selected ? `Environment "${selected.name}" activated.` : "No environment selected.");
 		} catch (err) {
 			setEnvError(err.message);
+			announce(`Environment could not be activated. ${err.message}`);
 		}
+	};
+
+	// Runs a destructive action from the confirmation dialog, keeping it busy and labeled until it settles
+	const runConfirmedAction = (action, successMessage) => async () => {
+		try {
+			setConfirmBusy(true);
+			setConfirmState((prev) => (prev ? { ...prev, error: "" } : prev));
+			await action();
+			setConfirmState(null);
+			announce(successMessage);
+		} catch (err) {
+			setConfirmState((prev) => (prev ? { ...prev, error: err.message } : null));
+			announce(`Action failed. ${err.message}`);
+		} finally {
+			setConfirmBusy(false);
+		}
+	};
+
+	const closeConfirmation = () => {
+		setConfirmState(null);
+		setConfirmBusy(false);
 	};
 
 	// Collection CRUD handlers
@@ -292,8 +357,10 @@ export function PManWorkspace({ activeProfile, onLogout, onSwitchProfile }) {
 				await collectionApi.create(data);
 			}
 			loadTree();
+			announce(`Collection "${data.name}" ${collectionModal.data ? "updated" : "created"}.`);
 		} catch (err) {
 			setSaveError(err.message);
+			announce(`Collection could not be saved. ${err.message}`);
 		}
 	};
 
@@ -301,26 +368,23 @@ export function PManWorkspace({ activeProfile, onLogout, onSwitchProfile }) {
 		try {
 			await collectionApi.duplicate(id);
 			loadTree();
+			announce("Collection duplicated.");
 		} catch (err) {
 			setSaveError(err.message);
+			announce(`Collection could not be duplicated. ${err.message}`);
 		}
 	};
 
 	const handleDeleteCollection = async (id) => {
 		setConfirmState({
 			title: "Delete Collection",
-			message: "Delete this collection and all contained requests?",
-			confirmLabel: "Delete",
-			onConfirm: async () => {
-				try {
-					await collectionApi.delete(id);
-					loadTree();
-					setConfirmState(null);
-				} catch (err) {
-					setConfirmState((prev) => (prev ? { ...prev, error: err.message } : null));
-				}
-			},
-			onCancel: () => setConfirmState(null),
+			message: "Delete this collection and all contained folders and requests? This cannot be undone.",
+			confirmLabel: "Delete collection",
+			onConfirm: runConfirmedAction(async () => {
+				await collectionApi.delete(id);
+				loadTree();
+			}, "Collection deleted."),
+			onCancel: closeConfirmation,
 		});
 	};
 
@@ -341,26 +405,23 @@ export function PManWorkspace({ activeProfile, onLogout, onSwitchProfile }) {
 				await collectionApi.createFolder(folderModal.collection._id, data);
 			}
 			loadTree();
+			announce(`Folder "${data.name}" ${folderModal.folder ? "renamed" : "created"}.`);
 		} catch (err) {
 			setSaveError(err.message);
+			announce(`Folder could not be saved. ${err.message}`);
 		}
 	};
 
 	const handleDeleteFolder = async (colId, folderId) => {
 		setConfirmState({
 			title: "Delete Folder",
-			message: "Delete this folder and all contained requests?",
-			confirmLabel: "Delete",
-			onConfirm: async () => {
-				try {
-					await collectionApi.deleteFolder(colId, folderId);
-					loadTree();
-					setConfirmState(null);
-				} catch (err) {
-					setConfirmState((prev) => (prev ? { ...prev, error: err.message } : null));
-				}
-			},
-			onCancel: () => setConfirmState(null),
+			message: "Delete this folder and all contained requests? This cannot be undone.",
+			confirmLabel: "Delete folder",
+			onConfirm: runConfirmedAction(async () => {
+				await collectionApi.deleteFolder(colId, folderId);
+				loadTree();
+			}, "Folder deleted."),
+			onCancel: closeConfirmation,
 		});
 	};
 
@@ -382,29 +443,26 @@ export function PManWorkspace({ activeProfile, onLogout, onSwitchProfile }) {
 		try {
 			await requestApi.duplicate(id);
 			loadTree();
+			announce("Request duplicated.");
 		} catch (err) {
 			setSaveError(err.message);
+			announce(`Request could not be duplicated. ${err.message}`);
 		}
 	};
 
 	const handleDeleteRequest = async (id) => {
 		setConfirmState({
 			title: "Delete Request",
-			message: "Delete this saved request?",
-			confirmLabel: "Delete",
-			onConfirm: async () => {
-				try {
-					await requestApi.delete(id);
-					if (activeRequest._id === id) {
-						setActiveRequest(DEFAULT_REQUEST);
-					}
-					loadTree();
-					setConfirmState(null);
-				} catch (err) {
-					setConfirmState((prev) => (prev ? { ...prev, error: err.message } : null));
+			message: "Delete this saved request? This cannot be undone.",
+			confirmLabel: "Delete request",
+			onConfirm: runConfirmedAction(async () => {
+				await requestApi.delete(id);
+				if (activeRequest._id === id) {
+					setActiveRequest(DEFAULT_REQUEST);
 				}
-			},
-			onCancel: () => setConfirmState(null),
+				loadTree();
+			}, "Request deleted."),
+			onCancel: closeConfirmation,
 		});
 	};
 
@@ -413,35 +471,40 @@ export function PManWorkspace({ activeProfile, onLogout, onSwitchProfile }) {
 		try {
 			await executionApi.deleteHistory(id);
 			loadHistory();
+			announce("History entry deleted.");
 		} catch (err) {
 			setSaveError(err.message);
+			announce(`History entry could not be deleted. ${err.message}`);
 		}
 	};
 
 	const handleClearHistory = async () => {
 		setConfirmState({
 			title: "Clear History",
-			message: "Clear all execution history?",
-			confirmLabel: "Clear",
-			onConfirm: async () => {
-				try {
-					await executionApi.clearHistory();
-					loadHistory();
-					setConfirmState(null);
-				} catch (err) {
-					setConfirmState((prev) => (prev ? { ...prev, error: err.message } : null));
-				}
-			},
-			onCancel: () => setConfirmState(null),
+			message: "Clear all execution history? This cannot be undone.",
+			confirmLabel: "Clear history",
+			onConfirm: runConfirmedAction(async () => {
+				await executionApi.clearHistory();
+				loadHistory();
+			}, "History cleared."),
+			onCancel: closeConfirmation,
 		});
 	};
 
 	return (
 		<div className="app-shell">
+			<div aria-atomic="true" aria-live="polite" className="sr-only">
+				<span key={announcement.id}>{announcement.text}</span>
+			</div>
+
 			{/* Top Application Header */}
 			<header className="app-header">
 				<div className="brand app-brand">
-					<span className="brand-date" style={{ background: "linear-gradient(135deg, #ea4335 0 72%, #c5221f 72%)" }}>
+					<span
+						aria-hidden="true"
+						className="brand-date"
+						style={{ background: "linear-gradient(135deg, #ea4335 0 72%, #c5221f 72%)" }}
+					>
 						⚡
 					</span>
 					<strong>PMan</strong>
@@ -458,12 +521,24 @@ export function PManWorkspace({ activeProfile, onLogout, onSwitchProfile }) {
 
 				<div className="header-actions">
 					{/* Theme Toggle */}
-					<div className="theme-toggle app-theme-toggle">
-						<button type="button" aria-pressed={theme === "light"} onClick={() => toggleTheme("light")} title="Light theme">
-							☀️
+					<div aria-label="Color theme" className="theme-toggle app-theme-toggle" role="group">
+						<button
+							type="button"
+							aria-label="Use light theme"
+							aria-pressed={theme === "light"}
+							onClick={() => toggleTheme("light")}
+							title="Light theme"
+						>
+							<MaterialIcon>light_mode</MaterialIcon>
 						</button>
-						<button type="button" aria-pressed={theme === "dark"} onClick={() => toggleTheme("dark")} title="Dark theme">
-							🌙
+						<button
+							type="button"
+							aria-label="Use dark theme"
+							aria-pressed={theme === "dark"}
+							onClick={() => toggleTheme("dark")}
+							title="Dark theme"
+						>
+							<MaterialIcon>dark_mode</MaterialIcon>
 						</button>
 					</div>
 
@@ -472,8 +547,11 @@ export function PManWorkspace({ activeProfile, onLogout, onSwitchProfile }) {
 						<button
 							type="button"
 							className="header-profile-button"
-							onClick={() => setProfileMenuOpen(!profileMenuOpen)}
+							onClick={() => (profileMenuOpen ? closeProfileMenu() : setProfileMenuOpen(true))}
 							aria-expanded={profileMenuOpen}
+							aria-haspopup="true"
+							aria-label={`Profile menu for ${activeProfile.name}`}
+							ref={profileButtonRef}
 							title={`Active Profile: ${activeProfile.name}`}
 						>
 							<ProfileAvatar profile={activeProfile} size="small" />
@@ -481,7 +559,7 @@ export function PManWorkspace({ activeProfile, onLogout, onSwitchProfile }) {
 
 						{profileMenuOpen && (
 							<>
-								<div className="app-profile-overlay" onClick={() => setProfileMenuOpen(false)} />
+								<div aria-hidden="true" className="app-profile-overlay" onClick={closeProfileMenu} />
 								<div className="profile-menu app-profile-menu">
 									<div className="profile-menu-identity">
 										<ProfileAvatar profile={activeProfile} size="medium" />
@@ -497,12 +575,12 @@ export function PManWorkspace({ activeProfile, onLogout, onSwitchProfile }) {
 											onSwitchProfile();
 										}}
 									>
-										<span className="profile-switch-icon">👥</span>
+										<MaterialIcon>group</MaterialIcon>
 										<span>
 											<strong>Switch Profile</strong>
 											<small>Select another workspace user</small>
 										</span>
-										<span>›</span>
+										<MaterialIcon>chevron_right</MaterialIcon>
 									</button>
 
 									<div className="app-profile-signout">
@@ -578,6 +656,7 @@ export function PManWorkspace({ activeProfile, onLogout, onSwitchProfile }) {
 					</div>
 					{saveError && (
 						<div
+							role="alert"
 							style={{
 								padding: "10px 16px",
 								background: "var(--danger-container)",
@@ -589,7 +668,13 @@ export function PManWorkspace({ activeProfile, onLogout, onSwitchProfile }) {
 							}}
 						>
 							<span>{saveError}</span>
-							<button type="button" className="icon-button" onClick={() => setSaveError(null)} style={{ marginLeft: "8px" }}>
+							<button
+								type="button"
+								aria-label="Dismiss error message"
+								className="icon-button"
+								onClick={() => setSaveError(null)}
+								style={{ marginLeft: "8px" }}
+							>
 								✕
 							</button>
 						</div>
@@ -599,6 +684,7 @@ export function PManWorkspace({ activeProfile, onLogout, onSwitchProfile }) {
 						onChange={setActiveRequest}
 						onSend={handleSend}
 						onSave={handleSaveClick}
+						saving={savingRequest}
 						sending={sending}
 					/>
 
@@ -639,9 +725,11 @@ export function PManWorkspace({ activeProfile, onLogout, onSwitchProfile }) {
 					try {
 						const env = await environmentApi.create(data);
 						loadEnvironments();
+						announce(`Environment "${env.name || data.name}" created.`);
 						return env;
 					} catch (err) {
 						setSaveError(err.message);
+						announce(`Environment could not be created. ${err.message}`);
 						throw err;
 					}
 				}}
@@ -649,9 +737,11 @@ export function PManWorkspace({ activeProfile, onLogout, onSwitchProfile }) {
 					try {
 						const env = await environmentApi.update(id, data);
 						loadEnvironments();
+						announce(`Environment "${env.name || data.name}" saved.`);
 						return env;
 					} catch (err) {
 						setSaveError(err.message);
+						announce(`Environment could not be saved. ${err.message}`);
 						throw err;
 					}
 				}}
@@ -660,8 +750,10 @@ export function PManWorkspace({ activeProfile, onLogout, onSwitchProfile }) {
 						await environmentApi.delete(id);
 						if (activeEnvId === id) setActiveEnvId(null);
 						loadEnvironments();
+						announce("Environment deleted.");
 					} catch (err) {
 						setSaveError(err.message);
+						announce(`Environment could not be deleted. ${err.message}`);
 						throw err;
 					}
 				}}
@@ -682,7 +774,7 @@ export function PManWorkspace({ activeProfile, onLogout, onSwitchProfile }) {
 					message={confirmState.message}
 					confirmLabel={confirmState.confirmLabel}
 					error={confirmState.error || ""}
-					busy={false}
+					busy={confirmBusy}
 					onConfirm={confirmState.onConfirm}
 					onCancel={confirmState.onCancel}
 				/>

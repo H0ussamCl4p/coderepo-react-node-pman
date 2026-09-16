@@ -1,46 +1,57 @@
-import { useState } from "react";
+import { useId } from "react";
 import { KeyValueTable } from "./KeyValueTable.jsx";
 
+const BODY_MODES = ["none", "json", "urlencoded", "raw"];
+
+function getJsonError(raw) {
+	if (!raw.trim()) return null;
+	try {
+		JSON.parse(raw);
+		return null;
+	} catch (err) {
+		return err.message;
+	}
+}
+
 export function BodyEditor({ body = { mode: "none", raw: "", urlencoded: [] }, onChange }) {
-	const [jsonError, setJsonError] = useState(null);
+	const uid = useId();
+	const jsonInputId = `${uid}-json`;
+	const jsonStatusId = `${uid}-json-status`;
+	const rawInputId = `${uid}-raw`;
+	const modeLabelId = `${uid}-mode-label`;
+
+	const raw = body.raw || "";
+	const jsonError = body.mode === "json" ? getJsonError(raw) : null;
+	const canFormatJson = body.mode === "json" && raw.trim() !== "" && !jsonError;
 
 	const setMode = (mode) => {
 		onChange({ ...body, mode });
 	};
 
-	const handleRawChange = (raw) => {
-		onChange({ ...body, raw });
-		if (body.mode === "json") {
-			try {
-				if (raw.trim()) JSON.parse(raw);
-				setJsonError(null);
-			} catch (err) {
-				setJsonError(err.message);
-			}
-		}
+	const handleRawChange = (value) => {
+		onChange({ ...body, raw: value });
 	};
 
 	const beautifyJson = () => {
-		try {
-			if (!body.raw?.trim()) return;
-			const parsed = JSON.parse(body.raw);
-			const pretty = JSON.stringify(parsed, null, 2);
-			onChange({ ...body, raw: pretty });
-			setJsonError(null);
-		} catch (err) {
-			setJsonError("Cannot format invalid JSON.");
-		}
+		if (!canFormatJson) return;
+		onChange({ ...body, raw: JSON.stringify(JSON.parse(raw), null, 2) });
 	};
 
 	return (
 		<div style={{ display: "flex", flexDirection: "column", gap: "12px" }}>
-			<div style={{ display: "flex", alignItems: "center", gap: "16px", fontSize: "13px" }}>
-				<span style={{ color: "var(--muted)", fontWeight: "500" }}>Body type:</span>
-				{["none", "json", "urlencoded", "raw"].map((m) => (
+			<div
+				role="radiogroup"
+				aria-labelledby={modeLabelId}
+				style={{ display: "flex", alignItems: "center", gap: "16px", fontSize: "13px" }}
+			>
+				<span id={modeLabelId} style={{ color: "var(--muted)", fontWeight: "500" }}>
+					Body type:
+				</span>
+				{BODY_MODES.map((m) => (
 					<label key={m} style={{ display: "flex", alignItems: "center", gap: "6px", cursor: "pointer" }}>
 						<input
 							type="radio"
-							name="body-mode"
+							name={`${uid}-body-mode`}
 							value={m}
 							checked={body.mode === m}
 							onChange={() => setMode(m)}
@@ -66,10 +77,18 @@ export function BodyEditor({ body = { mode: "none", raw: "", urlencoded: [] }, o
 
 			{body.mode === "json" && (
 				<div style={{ display: "flex", flexDirection: "column", gap: "8px" }}>
-					<div style={{ display: "flex", justifyContent: "space-between", alignItems: "center" }}>
+					<div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", gap: "12px" }}>
 						<button
 							type="button"
 							onClick={beautifyJson}
+							disabled={!canFormatJson}
+							title={
+								raw.trim() === ""
+									? "Enter JSON before formatting"
+									: jsonError
+										? "Fix the JSON syntax before formatting"
+										: "Reindent the JSON body"
+							}
 							style={{
 								padding: "4px 10px",
 								borderRadius: "4px",
@@ -78,21 +97,36 @@ export function BodyEditor({ body = { mode: "none", raw: "", urlencoded: [] }, o
 								color: "var(--ink)",
 								fontSize: "12px",
 								fontWeight: "500",
+								opacity: canFormatJson ? 1 : 0.5,
+								cursor: canFormatJson ? "pointer" : "not-allowed",
 							}}
 						>
 							Format JSON
 						</button>
-						{jsonError ? (
-							<span style={{ color: "var(--danger)", fontSize: "12px" }}>⚠️ Invalid JSON: {jsonError}</span>
-						) : body.raw?.trim() ? (
-							<span style={{ color: "var(--success)", fontSize: "12px" }}>✓ Valid JSON</span>
-						) : null}
+						<span
+							id={jsonStatusId}
+							style={{
+								fontSize: "12px",
+								textAlign: "right",
+								color: jsonError ? "var(--danger)" : raw.trim() ? "var(--success)" : "var(--muted)",
+							}}
+						>
+							{jsonError
+								? `Invalid JSON: ${jsonError}`
+								: raw.trim()
+									? "Valid JSON"
+									: "Body is empty. Paste or type a JSON payload."}
+						</span>
 					</div>
 					<textarea
-						value={body.raw || ""}
+						id={jsonInputId}
+						value={raw}
 						onChange={(e) => handleRawChange(e.target.value)}
-						placeholder='{\n  "key": "value"\n}'
+						placeholder={'{\n  "key": "value"\n}'}
 						rows={8}
+						aria-label="JSON request body"
+						aria-invalid={jsonError ? "true" : "false"}
+						aria-describedby={jsonStatusId}
 						style={{
 							width: "100%",
 							padding: "10px 12px",
@@ -115,15 +149,19 @@ export function BodyEditor({ body = { mode: "none", raw: "", urlencoded: [] }, o
 					onChange={(urlencoded) => onChange({ ...body, urlencoded })}
 					keyPlaceholder="Field Name"
 					valuePlaceholder="Field Value"
+					rowLabel="form field"
+					tableLabel="Form URL encoded body fields"
 				/>
 			)}
 
 			{body.mode === "raw" && (
 				<textarea
-					value={body.raw || ""}
+					id={rawInputId}
+					value={raw}
 					onChange={(e) => handleRawChange(e.target.value)}
 					placeholder="Enter raw text body..."
 					rows={8}
+					aria-label="Raw request body"
 					style={{
 						width: "100%",
 						padding: "10px 12px",

@@ -278,9 +278,10 @@ textarea:focus-visible {
 	background: var(--hover);
 	outline: 0;
 }
-.select-menu-options > button[aria-selected="true"] {
+.select-menu-options > button[aria-checked="true"] {
 	background: var(--accent-tint);
 	color: var(--accent-ink);
+	font-weight: 500;
 }
 
 .app-shell {
@@ -962,9 +963,6 @@ dialog::backdrop {
 }
 .outlined-input input:focus + label {
 	color: var(--accent);
-}
-.workspace-login-card .workspace-password-input {
-	-webkit-text-security: disc;
 }
 .workspace-login-actions {
 	display: flex;

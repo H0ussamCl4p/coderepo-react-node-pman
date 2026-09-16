@@ -1,7 +1,21 @@
+const historyRowButtonStyle = {
+	display: "flex",
+	alignItems: "center",
+	gap: "8px",
+	minWidth: 0,
+	flex: 1,
+	padding: 0,
+	border: 0,
+	background: "transparent",
+	color: "inherit",
+	font: "inherit",
+	textAlign: "left",
+};
+
 export function HistoryList({ historyItems = [], onSelectHistory, onDeleteHistory, onClearHistory, loading = false }) {
 	if (loading && historyItems.length === 0) {
 		return (
-			<div style={{ textAlign: "center", padding: "32px 16px", color: "var(--muted)", fontSize: "13px" }}>
+			<div role="status" style={{ textAlign: "center", padding: "32px 16px", color: "var(--muted)", fontSize: "13px" }}>
 				Loading execution history...
 			</div>
 		);
@@ -9,9 +23,12 @@ export function HistoryList({ historyItems = [], onSelectHistory, onDeleteHistor
 
 	if (historyItems.length === 0) {
 		return (
-			<div style={{ textAlign: "center", padding: "40px 16px", color: "var(--muted)", fontSize: "13px" }}>
-				<div style={{ fontSize: "28px", marginBottom: "8px", opacity: 0.6 }}>🕒</div>
-				No execution history yet. Sent requests will be recorded here automatically.
+			<div className="pman-empty-state">
+				<div aria-hidden="true" style={{ fontSize: "28px", opacity: 0.6 }}>
+					🕒
+				</div>
+				<h3>No execution history yet</h3>
+				<p style={{ margin: 0, fontSize: "13px" }}>Sent requests will be recorded here automatically.</p>
 			</div>
 		);
 	}
@@ -40,21 +57,24 @@ export function HistoryList({ historyItems = [], onSelectHistory, onDeleteHistor
 				<button
 					type="button"
 					onClick={onClearHistory}
+					disabled={loading}
 					style={{
 						border: 0,
 						background: "transparent",
 						color: "var(--danger)",
 						fontSize: "11px",
 						fontWeight: "500",
-						cursor: "pointer",
+						cursor: loading ? "not-allowed" : "pointer",
+						opacity: loading ? 0.5 : 1,
 					}}
 					title="Clear all history"
+					aria-label={`Clear all ${historyItems.length} history entries`}
 				>
 					Clear All
 				</button>
 			</div>
 
-			<div style={{ flex: 1, overflowY: "auto", padding: "6px 0" }}>
+			<ul style={{ flex: 1, overflowY: "auto", padding: "6px 0", margin: 0, listStyle: "none" }}>
 				{historyItems.map((item) => {
 					const status = item.responseSnapshot?.status || 0;
 					const statusClass =
@@ -63,11 +83,13 @@ export function HistoryList({ historyItems = [], onSelectHistory, onDeleteHistor
 							: status >= 300 && status < 400
 								? "pman-status-3xx"
 								: "pman-status-4xx";
+					const method = item.requestSnapshot?.method || "GET";
+					const label = item.requestName || item.requestSnapshot?.url || "Ad-hoc Request";
+					const time = formatTime(item.createdAt);
 
 					return (
-						<div
+						<li
 							key={item._id}
-							onClick={() => onSelectHistory(item)}
 							style={{
 								display: "flex",
 								alignItems: "center",
@@ -75,7 +97,6 @@ export function HistoryList({ historyItems = [], onSelectHistory, onDeleteHistor
 								padding: "8px 10px",
 								margin: "2px 0",
 								borderRadius: "6px",
-								cursor: "pointer",
 								border: "1px solid transparent",
 								transition: "background 100ms ease",
 							}}
@@ -88,13 +109,17 @@ export function HistoryList({ historyItems = [], onSelectHistory, onDeleteHistor
 								e.currentTarget.style.borderColor = "transparent";
 							}}
 						>
-							<div style={{ display: "flex", alignItems: "center", gap: "8px", minWidth: 0, flex: 1 }}>
-								<span className={`method-badge method-${(item.requestSnapshot?.method || "GET").toLowerCase()}`}>
-									{item.requestSnapshot?.method || "GET"}
-								</span>
-								<div style={{ minWidth: 0, flex: 1 }}>
-									<div
+							<button
+								type="button"
+								onClick={() => onSelectHistory(item)}
+								style={historyRowButtonStyle}
+								aria-label={`Load ${method} ${label}, responded ${status > 0 ? status : "with an error"} at ${time}`}
+							>
+								<span className={`method-badge method-${method.toLowerCase()}`}>{method}</span>
+								<span style={{ minWidth: 0, flex: 1 }}>
+									<span
 										style={{
+											display: "block",
 											fontSize: "13px",
 											color: "var(--ink-strong)",
 											overflow: "hidden",
@@ -102,10 +127,11 @@ export function HistoryList({ historyItems = [], onSelectHistory, onDeleteHistor
 											whiteSpace: "nowrap",
 										}}
 									>
-										{item.requestName || item.requestSnapshot?.url || "Ad-hoc Request"}
-									</div>
-									<div
+										{label}
+									</span>
+									<span
 										style={{
+											display: "block",
 											fontSize: "11px",
 											color: "var(--muted)",
 											overflow: "hidden",
@@ -114,32 +140,30 @@ export function HistoryList({ historyItems = [], onSelectHistory, onDeleteHistor
 										}}
 									>
 										{item.requestSnapshot?.url}
-									</div>
-								</div>
-							</div>
+									</span>
+								</span>
+							</button>
 
-							<div style={{ display: "flex", alignItems: "center", gap: "8px", flexShrink: 0 }}>
+							<div style={{ display: "flex", alignItems: "center", gap: "8px", flexShrink: 0 }} aria-hidden="true">
 								<span className={`pman-status-badge ${statusClass}`} style={{ fontSize: "10px", padding: "1px 6px" }}>
 									{status > 0 ? status : "ERR"}
 								</span>
-								<span style={{ fontSize: "11px", color: "var(--faint)" }}>{formatTime(item.createdAt)}</span>
-								<button
-									type="button"
-									onClick={(e) => {
-										e.stopPropagation();
-										onDeleteHistory(item._id);
-									}}
-									className="kv-action-btn"
-									style={{ width: "22px", height: "22px", fontSize: "11px" }}
-									title="Delete entry"
-								>
-									✕
-								</button>
+								<span style={{ fontSize: "11px", color: "var(--faint)" }}>{time}</span>
 							</div>
-						</div>
+							<button
+								type="button"
+								onClick={() => onDeleteHistory(item._id)}
+								className="kv-action-btn"
+								style={{ width: "22px", height: "22px", fontSize: "11px", flexShrink: 0, marginLeft: "8px" }}
+								title={`Delete history entry for ${label}`}
+								aria-label={`Delete history entry for ${label}`}
+							>
+								<span aria-hidden="true">✕</span>
+							</button>
+						</li>
 					);
 				})}
-			</div>
+			</ul>
 		</div>
 	);
 }

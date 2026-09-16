@@ -50,10 +50,19 @@ const paths = {
 	expand_more: "M7.41 8.59 12 13.17l4.59-4.58L18 10l-6 6-6-6z",
 };
 
-export function MaterialIcon({ children, className = "", size = 20 }) {
+export function MaterialIcon({ children, className = "", label, size = 20 }) {
 	const path = paths[children] || paths.error_outline;
 	return (
-		<svg aria-hidden="true" className={`material-icon ${className}`} focusable="false" height={size} viewBox="0 0 24 24" width={size}>
+		<svg
+			aria-hidden={label ? undefined : "true"}
+			aria-label={label}
+			className={["material-icon", className].filter(Boolean).join(" ")}
+			focusable="false"
+			height={size}
+			role={label ? "img" : undefined}
+			viewBox="0 0 24 24"
+			width={size}
+		>
 			<path d={path} fill="currentColor" />
 		</svg>
 	);

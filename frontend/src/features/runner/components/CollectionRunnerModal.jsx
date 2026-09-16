@@ -3,12 +3,17 @@ import { Modal } from "../../../shared/components/Modal.jsx";
 import { runApi } from "../../runs/run.api.js";
 
 export function CollectionRunnerModal({ isOpen, onClose, collections = [], folders = [], environments = [], activeEnvironmentId = null }) {
-	const headingId = `runner-modal-${useId().replace(/:/g, "")}`;
+	const baseId = useId().replace(/:/g, "");
+	const headingId = `runner-modal-${baseId}`;
+	const collectionFieldId = `runner-collection-${baseId}`;
+	const folderFieldId = `runner-folder-${baseId}`;
+	const environmentFieldId = `runner-environment-${baseId}`;
 	const [selectedCollectionId, setSelectedCollectionId] = useState("");
 	const [selectedFolderId, setSelectedFolderId] = useState("");
 	const [selectedEnvId, setSelectedEnvId] = useState("");
 	const [activeRun, setActiveRun] = useState(null);
 	const [running, setRunning] = useState(false);
+	const [canceling, setCanceling] = useState(false);
 	const [error, setError] = useState(null);
 
 	useEffect(() => {
@@ -18,6 +23,7 @@ export function CollectionRunnerModal({ isOpen, onClose, collections = [], folde
 		setSelectedEnvId(activeEnvironmentId || (environments[0] ? environments[0]._id : ""));
 		setActiveRun(null);
 		setRunning(false);
+		setCanceling(false);
 		setError(null);
 	}, [collections, environments, activeEnvironmentId, isOpen]);
 
@@ -31,9 +37,11 @@ export function CollectionRunnerModal({ isOpen, onClose, collections = [], folde
 					setActiveRun(updated);
 					if (updated.status !== "running") {
 						setRunning(false);
+						setCanceling(false);
 					}
 				} catch (err) {
 					setRunning(false);
+					setCanceling(false);
 				}
 			}, 500);
 		}
@@ -43,6 +51,7 @@ export function CollectionRunnerModal({ isOpen, onClose, collections = [], folde
 	if (!isOpen) return null;
 
 	const availableFolders = folders.filter((f) => String(f.collectionId) === String(selectedCollectionId));
+	const noCollections = collections.length === 0;
 
 	const handleStartRun = async () => {
 		if (!selectedCollectionId) {
@@ -67,29 +76,41 @@ export function CollectionRunnerModal({ isOpen, onClose, collections = [], folde
 	const handleCancelRun = async () => {
 		if (!activeRun?._id) return;
 		try {
-			await runApi.cancel(activeRun._id);
+			setCanceling(true);
+			const canceled = await runApi.cancel(activeRun._id);
+			if (canceled?._id) setActiveRun(canceled);
 			setRunning(false);
 		} catch (err) {
 			setError(err.message);
+		} finally {
+			setCanceling(false);
 		}
 	};
 
 	const total = activeRun?.totalRequests || 0;
 	const completed = activeRun?.completedRequests || 0;
 	const percent = total > 0 ? Math.round((completed / total) * 100) : 0;
+	const passedChecks = activeRun?.passedChecks || 0;
+	const failedChecks = activeRun?.failedChecks || 0;
+	const runFinished = Boolean(activeRun) && !running && activeRun.status !== "running";
+	const runFailed = activeRun?.status === "failed" || failedChecks > 0;
+	const runCanceled = activeRun?.status === "cancelled" || activeRun?.status === "canceled";
+	const selectedCollection = collections.find((c) => String(c._id) === String(selectedCollectionId));
+	const progressLabel = `${completed} of ${total || "?"} requests completed, ${percent}%`;
 
 	return (
 		<Modal className="pman-modal pman-modal-lg" labelledBy={headingId} onClose={onClose}>
 			<div className="pman-modal-header">
 				<h2 id={headingId}>Collection Runner</h2>
-				<button type="button" className="icon-button" onClick={onClose}>
-					✕
+				<button type="button" className="icon-button" onClick={onClose} aria-label="Close collection runner">
+					<span aria-hidden="true">✕</span>
 				</button>
 			</div>
 
-			<div className="pman-modal-body" style={{ display: "flex", flexDirection: "column", gap: "16px" }}>
+			<div className="pman-modal-body" style={{ display: "flex", flexDirection: "column", gap: "16px" }} aria-busy={running}>
 				{error && (
 					<div
+						role="alert"
 						style={{
 							padding: "10px",
 							borderRadius: "6px",
@@ -102,11 +123,28 @@ export function CollectionRunnerModal({ isOpen, onClose, collections = [], folde
 					</div>
 				)}
 
+				{noCollections && (
+					<div
+						style={{
+							padding: "10px",
+							borderRadius: "6px",
+							background: "var(--field)",
+							color: "var(--muted)",
+							fontSize: "13px",
+						}}
+					>
+						There are no collections to run yet. Create a collection and add requests to it first.
+					</div>
+				)}
+
 				{/* Configuration controls */}
 				<div style={{ display: "grid", gridTemplateColumns: "1fr 1fr 1fr auto", gap: "12px", alignItems: "end" }}>
 					<div style={{ display: "flex", flexDirection: "column", gap: "4px" }}>
-						<label style={{ fontSize: "12px", color: "var(--muted)", fontWeight: "500" }}>Collection</label>
+						<label htmlFor={collectionFieldId} style={{ fontSize: "12px", color: "var(--muted)", fontWeight: "500" }}>
+							Collection
+						</label>
 						<select
+							id={collectionFieldId}
 							className="pman-method-select"
 							style={{ width: "100%", height: "36px", fontSize: "13px" }}
 							value={selectedCollectionId}
@@ -114,8 +152,9 @@ export function CollectionRunnerModal({ isOpen, onClose, collections = [], folde
 								setSelectedCollectionId(e.target.value);
 								setSelectedFolderId("");
 							}}
-							disabled={running}
+							disabled={running || noCollections}
 						>
+							{noCollections && <option value="">No collections available</option>}
 							{collections.map((c) => (
 								<option key={c._id} value={c._id}>
 									📦 {c.name}
@@ -125,8 +164,11 @@ export function CollectionRunnerModal({ isOpen, onClose, collections = [], folde
 					</div>
 
 					<div style={{ display: "flex", flexDirection: "column", gap: "4px" }}>
-						<label style={{ fontSize: "12px", color: "var(--muted)", fontWeight: "500" }}>Folder</label>
+						<label htmlFor={folderFieldId} style={{ fontSize: "12px", color: "var(--muted)", fontWeight: "500" }}>
+							Folder
+						</label>
 						<select
+							id={folderFieldId}
 							className="pman-method-select"
 							style={{ width: "100%", height: "36px", fontSize: "13px" }}
 							value={selectedFolderId}
@@ -143,8 +185,11 @@ export function CollectionRunnerModal({ isOpen, onClose, collections = [], folde
 					</div>
 
 					<div style={{ display: "flex", flexDirection: "column", gap: "4px" }}>
-						<label style={{ fontSize: "12px", color: "var(--muted)", fontWeight: "500" }}>Environment</label>
+						<label htmlFor={environmentFieldId} style={{ fontSize: "12px", color: "var(--muted)", fontWeight: "500" }}>
+							Environment
+						</label>
 						<select
+							id={environmentFieldId}
 							className="pman-method-select"
 							style={{ width: "100%", height: "36px", fontSize: "13px" }}
 							value={selectedEnvId}
@@ -164,6 +209,8 @@ export function CollectionRunnerModal({ isOpen, onClose, collections = [], folde
 						<button
 							type="button"
 							onClick={handleCancelRun}
+							disabled={canceling}
+							aria-label={selectedCollection ? `Cancel the run of ${selectedCollection.name}` : "Cancel the run in progress"}
 							style={{
 								height: "36px",
 								padding: "0 16px",
@@ -173,16 +220,18 @@ export function CollectionRunnerModal({ isOpen, onClose, collections = [], folde
 								color: "#fff",
 								fontWeight: "600",
 								fontSize: "13px",
-								cursor: "pointer",
+								cursor: canceling ? "not-allowed" : "pointer",
+								opacity: canceling ? 0.6 : 1,
 							}}
 						>
-							Cancel
+							{canceling ? "Canceling..." : "Cancel Run"}
 						</button>
 					) : (
 						<button
 							type="button"
 							onClick={handleStartRun}
 							disabled={!selectedCollectionId}
+							aria-label={selectedCollection ? `Start run of ${selectedCollection.name}` : "Start run"}
 							style={{
 								height: "36px",
 								padding: "0 20px",
@@ -192,10 +241,11 @@ export function CollectionRunnerModal({ isOpen, onClose, collections = [], folde
 								color: "var(--on-blue)",
 								fontWeight: "600",
 								fontSize: "13px",
-								cursor: "pointer",
+								cursor: selectedCollectionId ? "pointer" : "not-allowed",
+								opacity: selectedCollectionId ? 1 : 0.5,
 							}}
 						>
-							Start Run
+							{activeRun ? "Run Again" : "Start Run"}
 						</button>
 					)}
 				</div>
@@ -204,15 +254,23 @@ export function CollectionRunnerModal({ isOpen, onClose, collections = [], folde
 				{activeRun && (
 					<div style={{ display: "flex", flexDirection: "column", gap: "6px" }}>
 						<div style={{ display: "flex", justifyContent: "space-between", fontSize: "12px", color: "var(--muted)" }}>
-							<span>
-								Status: <strong>{activeRun.status.toUpperCase()}</strong> ({completed}/{total} requests)
+							<span role="status">
+								Status: <strong>{activeRun.status.toUpperCase()}</strong> ({completed}/{total} requests, {percent}%)
 							</span>
 							<span>
-								Checks: <strong style={{ color: "var(--success)" }}>{activeRun.passedChecks || 0} passed</strong>,{" "}
-								<strong style={{ color: "var(--danger)" }}>{activeRun.failedChecks || 0} failed</strong>
+								Checks: <strong style={{ color: "var(--success)" }}>{passedChecks} passed</strong>,{" "}
+								<strong style={{ color: "var(--danger)" }}>{failedChecks} failed</strong>
 							</span>
 						</div>
-						<div style={{ width: "100%", height: "6px", background: "var(--field)", borderRadius: "3px", overflow: "hidden" }}>
+						<div
+							role="progressbar"
+							aria-label="Collection run progress"
+							aria-valuemin={0}
+							aria-valuemax={100}
+							aria-valuenow={percent}
+							aria-valuetext={progressLabel}
+							style={{ width: "100%", height: "6px", background: "var(--field)", borderRadius: "3px", overflow: "hidden" }}
+						>
 							<div
 								style={{
 									width: `${percent}%`,
@@ -225,9 +283,30 @@ export function CollectionRunnerModal({ isOpen, onClose, collections = [], folde
 					</div>
 				)}
 
+				{/* Completion summary */}
+				{runFinished && (
+					<div
+						style={{
+							padding: "10px 12px",
+							borderRadius: "8px",
+							fontSize: "13px",
+							fontWeight: "500",
+							background: runCanceled ? "var(--field)" : runFailed ? "var(--danger-container)" : "var(--success-container)",
+							color: runCanceled ? "var(--muted)" : runFailed ? "var(--danger)" : "var(--success)",
+						}}
+					>
+						{runCanceled
+							? `Run canceled after ${completed} of ${total} requests.`
+							: runFailed
+								? `Run finished with ${failedChecks} failed check${failedChecks === 1 ? "" : "s"} across ${completed} request${completed === 1 ? "" : "s"}.`
+								: `Run completed: ${completed} request${completed === 1 ? "" : "s"}, ${passedChecks} check${passedChecks === 1 ? "" : "s"} passed.`}
+					</div>
+				)}
+
 				{/* Results table */}
 				<div style={{ flex: 1, overflowY: "auto", border: "1px solid var(--border)", borderRadius: "8px" }}>
 					<table className="kv-table" style={{ margin: 0 }}>
+						<caption className="sr-only">Collection run results</caption>
 						<thead>
 							<tr>
 								<th style={{ width: "80px", textAlign: "center" }}>Status</th>
@@ -244,7 +323,9 @@ export function CollectionRunnerModal({ isOpen, onClose, collections = [], folde
 										colSpan={5}
 										style={{ textAlign: "center", padding: "36px 0", color: "var(--muted)", fontSize: "13px" }}
 									>
-										Select a collection and click "Start Run" to execute tests.
+										{running
+											? "Running requests, results appear here as they finish..."
+											: 'Select a collection and click "Start Run" to execute tests.'}
 									</td>
 								</tr>
 							) : (
@@ -292,6 +373,7 @@ export function CollectionRunnerModal({ isOpen, onClose, collections = [], folde
 				<button
 					type="button"
 					onClick={onClose}
+					aria-label="Close collection runner"
 					style={{
 						padding: "8px 18px",
 						borderRadius: "8px",

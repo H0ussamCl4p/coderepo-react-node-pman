@@ -4,9 +4,13 @@ import { ProfileAvatar } from "./ProfileAvatar.jsx";
 export function ProfilePicker({ error = "", loading = false, onLogout, onRetry, onSelect, profiles = [], switchingFrom = null }) {
 	return (
 		<main className="profile-picker-page">
-			<section className="profile-picker-card" aria-labelledby="profile-picker-title">
+			<section className="profile-picker-card" aria-busy={loading} aria-labelledby="profile-picker-title">
 				<div className="profile-picker-mark">
-					<span className="brand-date" style={{ background: "linear-gradient(135deg, #ea4335 0 72%, #c5221f 72%)" }}>
+					<span
+						aria-hidden="true"
+						className="brand-date"
+						style={{ background: "linear-gradient(135deg, #ea4335 0 72%, #c5221f 72%)" }}
+					>
 						⚡
 					</span>
 				</div>
@@ -15,7 +19,7 @@ export function ProfilePicker({ error = "", loading = false, onLogout, onRetry, 
 				{switchingFrom && <p className="profile-picker-current">Signed in as {switchingFrom.name}</p>}
 				{loading && (
 					<div className="profile-picker-status" role="status">
-						<span className="profile-loader" />
+						<span aria-hidden="true" className="profile-loader" />
 						Loading accounts…
 					</div>
 				)}
@@ -25,17 +29,20 @@ export function ProfilePicker({ error = "", loading = false, onLogout, onRetry, 
 							<strong>Accounts couldn’t be loaded</strong>
 							<span>{error}</span>
 						</div>
-						<button onClick={onRetry}>Try again</button>
+						<button type="button" onClick={onRetry}>
+							Try again
+						</button>
 					</div>
 				)}
 				{!loading && !error && (
-					<ul className="profile-account-list">
+					<ul className="profile-account-list" aria-label="Accounts">
 						{profiles.map((profile) => (
 							<li key={profile._id}>
 								<button
 									className="profile-account"
+									type="button"
 									onClick={() => onSelect(profile)}
-									aria-label={`Continue as ${profile.name}`}
+									aria-label={`Continue as ${profile.name}, ${profile.email}`}
 								>
 									<ProfileAvatar profile={profile} size="small" />
 									<span>
@@ -46,7 +53,7 @@ export function ProfilePicker({ error = "", loading = false, onLogout, onRetry, 
 							</li>
 						))}
 						<li>
-							<button className="profile-account profile-account-signout" onClick={onLogout}>
+							<button className="profile-account profile-account-signout" type="button" onClick={onLogout}>
 								<span className="profile-account-icon">
 									<MaterialIcon size={20}>logout</MaterialIcon>
 								</span>
@@ -58,7 +65,7 @@ export function ProfilePicker({ error = "", loading = false, onLogout, onRetry, 
 					</ul>
 				)}
 				{!loading && !error && profiles.length === 0 && (
-					<div className="profile-picker-status">
+					<div className="profile-picker-status" role="status">
 						{switchingFrom ? "No other accounts are available." : "No accounts are available."}
 					</div>
 				)}
