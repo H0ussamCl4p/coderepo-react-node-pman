@@ -23,7 +23,7 @@ function getUrlWarning(url) {
 	return null;
 }
 
-export function RequestBuilder({ activeRequest, onChange, onSend, onSave, sending = false, saving = false, availableVariables = [] }) {
+export function RequestBuilder({ activeRequest, onChange, onSend, onSave, sending = false, saving = false }) {
 	const uid = useId();
 	const [activeTab, setActiveTab] = useState("params");
 	const url = activeRequest.url || "";

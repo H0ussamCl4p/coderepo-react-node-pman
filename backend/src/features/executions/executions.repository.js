@@ -14,10 +14,6 @@ export const executionsRepository = {
 		return Execution.countDocuments({ profileId });
 	},
 
-	async findById(id, profileId) {
-		return Execution.findOne({ _id: id, profileId }).lean();
-	},
-
 	async deleteById(id, profileId) {
 		return Execution.findOneAndDelete({ _id: id, profileId }).lean();
 	},

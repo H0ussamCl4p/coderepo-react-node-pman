@@ -22,16 +22,4 @@ export const demoRepository = {
 	async delete(id) {
 		return DemoItem.findByIdAndDelete(id).lean();
 	},
-
-	async deleteMany() {
-		await DemoItem.deleteMany({});
-	},
-
-	async syncIndexes() {
-		await DemoItem.syncIndexes();
-	},
-
-	async count() {
-		return DemoItem.countDocuments();
-	},
 };
