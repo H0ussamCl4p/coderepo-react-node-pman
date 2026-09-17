@@ -57,6 +57,7 @@ const requestBodySchema = z.object({
 const requestDataSchema = z.object({
 	method: z.enum(["GET", "POST", "PUT", "PATCH", "DELETE", "HEAD", "OPTIONS"]),
 	url: z.string().min(1),
+	name: z.string().max(200).optional(),
 	queryParams: z.array(keyValRowSchema).optional(),
 	headers: z.array(keyValRowSchema).optional(),
 	body: requestBodySchema.optional(),
