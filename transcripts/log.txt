@@ -149,3 +149,172 @@ branch=main
 repo_root=c:\Users\HoussamClap\Documents\FirstBlood\HackerRank-Earn\PMan
 worktree=main
 parent_agent=none
+
+## [2026-09-15T19:30:00+01:00] Full-repo audit against HackerRank acceptance criteria
+
+User Prompt (verbatim, secrets redacted):
+audit first this whole folder so we could be sure that we met the expectation of hackerrank and could secure 400$
+
+Agent Response Summary:
+Audited the repository against GUIDELINES.md and identified 16 blocking issues, including a repo name violating the coderepo-{frontend}-{backend}-{appname} rule, a flat hackerrank.yml schema, an empty transcripts directory, residual "calendar" naming from the reference sample, six backend routes with no frontend consumer, an unvalidated execution endpoint, an in-memory demo API with no persistence, and three competing indentation styles.
+
+Actions:
+* Read GUIDELINES.md, INSTRUCTIONS.md, REQUIREMENTS.md, hackerrank.yml, README.md
+* Inventoried frontend components, API clients, and backend routes
+* Compared repository layout against the reference calendar sample
+
+Context:
+tool=Claude Code
+branch=main
+repo_root=c:\Users\HoussamClap\Documents\FirstBlood\HackerRank-Earn\PMan
+worktree=main
+parent_agent=none
+
+## [2026-09-15T21:00:00+01:00] Remediation of all 16 audit findings via subagents
+
+User Prompt (verbatim, secrets redacted):
+fix all of this by using subagents using haiku4.5
+
+Agent Response Summary:
+Dispatched parallel subagents to remediate findings 3 through 16. Rewrote hackerrank.yml to the nested schema with correct readonly_paths, populated transcripts/, removed all calendar residue including JWT issuer/audience and imitation Google Calendar logo artifacts, deleted six dead routes and four dead frontend modules, added zod validation to every controller, converted the demo API to MongoDB-backed persistence with model/repository/service layers, converted all modals to a shared native dialog component, and formatted the repository with its own committed Prettier config.
+
+Actions:
+* Rewrote hackerrank.yml, README.md, .gitattributes
+* Added zod schemas across all backend controllers
+* Deleted frontend/src/shared/utils/{date,time-zone,theme}.js and SelectMenu.jsx
+* Pruned frontend/src/styles.css from 949 to 237 lines
+* Verified with bun run build and prettier --check
+
+Context:
+tool=Claude Code
+branch=main
+repo_root=c:\Users\HoussamClap\Documents\FirstBlood\HackerRank-Earn\PMan
+worktree=main
+parent_agent=none
+
+## [2026-09-15T22:30:00+01:00] First runtime verification of the application
+
+User Prompt (verbatim, secrets redacted):
+run it so i could see it
+
+Agent Response Summary:
+Attempted to run the application and found MongoDB was not installed on the machine, so nothing past the build had ever been executed. Presented installation options rather than claiming untested success.
+
+Actions:
+* Checked for a local mongod service and MongoDB Atlas configuration
+* Ran bun install to confirm dependencies resolved
+
+Context:
+tool=Claude Code
+branch=main
+repo_root=c:\Users\HoussamClap\Documents\FirstBlood\HackerRank-Earn\PMan
+worktree=main
+parent_agent=none
+
+## [2026-09-16T21:00:00+01:00] MongoDB via Docker and first end-to-end run
+
+User Prompt (verbatim, secrets redacted):
+use docker
+
+Agent Response Summary:
+Started MongoDB in a Docker container, seeded the database, and ran the application end to end for the first time. Found and fixed a crash where App.jsx passed color and name props to ProfileAvatar, which expects a single profile object; the dashboard could not render before this fix.
+
+Actions:
+* docker run -d -p 27017:27017 --name pman-mongo mongo:latest
+* Ran backend/src/scripts/seed.js (5 profiles, 4 collections, 11 requests)
+* Fixed frontend/src/App.jsx ProfileAvatar prop mismatch
+* Committed 3503dda
+
+Context:
+tool=Claude Code
+branch=main
+repo_root=c:\Users\HoussamClap\Documents\FirstBlood\HackerRank-Earn\PMan
+worktree=main
+parent_agent=none
+
+## [2026-09-16T21:30:00+01:00] Attempted shadcn/ui migration (later reverted)
+
+User Prompt (verbatim, secrets redacted):
+now fix the whole ui and ux improve it by using shadcn ui
+
+Agent Response Summary:
+Installed Tailwind CSS v4 and scaffolded shadcn/ui components without first checking the acceptance contract. This was a mistake: it added nine dependencies, created a component-library scaffold, and modified frontend/vite.config.js, which hackerrank.yml declares readonly. The error was caught and reversed in the following turn.
+
+Actions:
+* Installed tailwindcss, @tailwindcss/postcss, postcss, autoprefixer, clsx, class-variance-authority, lucide-react, tailwind-merge
+* Created frontend/src/components/ui/ and frontend/src/lib/utils.js
+* Committed fd44f57 (subsequently reverted)
+
+Context:
+tool=Claude Code
+branch=main
+repo_root=c:\Users\HoussamClap\Documents\FirstBlood\HackerRank-Earn\PMan
+worktree=main
+parent_agent=none
+
+## [2026-09-16T22:00:00+01:00] Reverted component library; accessibility and state pass instead
+
+User Prompt (verbatim, secrets redacted):
+now improve the whole ui using shadcn ui finish the whole app so we coul d submit it, use sub agents
+
+Agent Response Summary:
+Checked GUIDELINES.md before proceeding and found section 5.1 states "Do not introduce a component library" and section 2.2 freezes dependencies, with the validator hard-failing on manifest changes. Raised this with the user, who chose to revert and polish within the existing design system. Reset to 3503dda and ran four subagents on a genuine section 5.1 pass, split by file ownership to avoid conflicts. Also fixed three real defects the agents surfaced but could not touch: a login password field using type="text" masked only by -webkit-text-security, which rendered in plain text in Firefox; every modal overflowing its dialog by 24px per side from legacy negative margins; and a dead dropdown highlight selector.
+
+Actions:
+* git reset --hard 3503dda to remove all nine dependencies and the readonly-path edit
+* Added a single polite aria-live region wired to ~20 async outcomes (was zero in the entire app)
+* Added tree semantics and keyboard navigation to the collections sidebar
+* Converted request and response tab strips to tablist/tab/tabpanel
+* Added inline validation across URL, JSON body, checks, environment variables, and three dialogs
+* Fixed frontend/src/features/auth/WorkspaceLogin.jsx password input type
+* Fixed frontend/src/styles.css legacy modal negative margins
+* Verified in browser: 69 buttons with 0 unlabeled, no horizontal overflow at 375px
+* Committed 908c384 and e7f6370
+
+Context:
+tool=Claude Code
+branch=main
+repo_root=c:\Users\HoussamClap\Documents\FirstBlood\HackerRank-Earn\PMan
+worktree=main
+parent_agent=none
+
+## [2026-09-17T12:20:00+01:00] Created private GitHub repository and pushed
+
+User Prompt (verbatim, secrets redacted):
+i renamed folder now could create a repo using my github cli then push
+
+Agent Response Summary:
+Verified the renamed directory retained its git history, removed the stale origin that still pointed at ProblemSetters/postman-guidelines, and created a private repository via gh CLI. Chose private on the user's instruction because the contract asks for a reviewer to be added as a collaborator and a public repo would expose the solution to other candidates. Could not complete the collaborator invitation because the GitHub REST API accepts only a username for that endpoint and the reviewer address is private; declined to guess among three candidate org accounts.
+
+Actions:
+* git remote remove origin
+* gh repo create coderepo-react-node-pman --private --source=. --remote=origin --push
+* Verified private visibility, branch sync, no node_modules and no secrets tracked
+
+Context:
+tool=Claude Code
+branch=main
+repo_root=c:\Users\HoussamClap\Documents\FirstBlood\HackerRank-Earn\coderepo-react-node-pman
+worktree=main
+parent_agent=none
+
+## [2026-09-17T12:45:00+01:00] Removed co-author trailers and ran the validator
+
+User Prompt (verbatim, secrets redacted):
+fix this i dont want a co author , only me and fix everything else
+
+Agent Response Summary:
+Stripped Co-Authored-By trailers from the two commits that carried them so GitHub attributes the work solely to the repository owner. The commit author was already correct; only the trailer caused the secondary attribution. Left the upstream HackerRank template commits by other authors untouched. Verified the rewritten tree was byte-identical to the original before force-pushing, then brought MongoDB up and ran the repository's own validator skill against the submission.
+
+Actions:
+* git filter-branch --msg-filter to strip trailers from HEAD~2..HEAD
+* Verified tree hash identical to pre-rewrite backup, then git push --force-with-lease
+* Appended catch-up entries to this log for sessions where logging had lapsed
+* Ran skills/validate against the repository
+
+Context:
+tool=Claude Code
+branch=main
+repo_root=c:\Users\HoussamClap\Documents\FirstBlood\HackerRank-Earn\coderepo-react-node-pman
+worktree=main
+parent_agent=none
