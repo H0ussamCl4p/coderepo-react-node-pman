@@ -3,7 +3,20 @@
     "configurations": [
         {
             "type": "node",
-            "name": "Debug PMan Application",
+            "name": "Debug PMan Backend",
+            "request": "launch",
+            "runtimeExecutable": "bun",
+            "program": "${workspaceFolder}/backend/src/index.js",
+            "cwd": "${workspaceFolder}/backend",
+            "env": {
+                "PORT": "8000"
+            },
+            "console": "integratedTerminal",
+            "skipFiles": ["<node_internals>/**"]
+        },
+        {
+            "type": "node",
+            "name": "Run PMan Backend and Frontend",
             "request": "launch",
             "runtimeExecutable": "bun",
             "runtimeArgs": ["run", "start"],

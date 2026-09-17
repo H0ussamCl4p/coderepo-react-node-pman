@@ -22,17 +22,17 @@ PMan delivers nine complete, end-to-end capabilities:
 
 ## 2. Technology Stack
 
-* **Frontend Framework**: React 19.2.4
-* **Frontend Tooling & Bundler**: Vite 8.2.2 with `@vitejs/plugin-react` 6.1.1
-* **Styling**: Vanilla CSS with custom Google Workspace-inspired design tokens, light and dark theme support, and responsive layouts (`frontend/src/styles.css`, `frontend/src/pman.css`)
-* **Typography**: `@fontsource/roboto` 5.3.0
-* **Backend Framework**: Express 5.2.1 (ES Modules)
-* **Backend Runtime**: Bun 1.3+ / Node.js 20+
-* **Database & ODM**: MongoDB 8.0+ with Mongoose 8.24.1
-* **Data Validation**: Zod 4.3.6
-* **Authentication**: JWT (`jsonwebtoken` 9.0.2) with password hashing (`bcryptjs` 3.0.2)
-* **Monorepo & Package Manager**: Bun Workspaces with a single root `bun.lock`
-* **Process Management**: `concurrently` 9.2.1
+- **Frontend Framework**: React 19.2.4
+- **Frontend Tooling & Bundler**: Vite 8.2.2 with `@vitejs/plugin-react` 6.1.1
+- **Styling**: Vanilla CSS with custom Google Workspace-inspired design tokens, light and dark theme support, and responsive layouts (`frontend/src/styles.css`, `frontend/src/pman.css`)
+- **Typography**: `@fontsource/roboto` 5.3.0
+- **Backend Framework**: Express 5.2.1 (ES Modules)
+- **Backend Runtime**: Bun 1.3+
+- **Database & ODM**: MongoDB 8.0+ with Mongoose 8.24.1
+- **Data Validation**: Zod 4.3.6
+- **Authentication**: JWT (`jsonwebtoken` 9.0.2) with password hashing (`bcryptjs` 3.0.2)
+- **Monorepo & Package Manager**: Bun Workspaces with a single root `bun.lock`
+- **Process Management**: `concurrently` 9.2.1
 
 ---
 
@@ -77,6 +77,8 @@ PMan delivers nine complete, end-to-end capabilities:
 │   ├── index.html                          # HTML shell with theme initialization
 │   ├── vite.config.js                      # Dev server on port 3000 with /api proxy to port 8000
 │   └── package.json
+├── .vscode/
+│   └── launch.json                         # Debugger configurations for the backend entry point
 ├── skills/
 │   └── validate/                           # HackerRank acceptance validator
 ├── transcripts/
@@ -91,52 +93,58 @@ PMan delivers nine complete, end-to-end capabilities:
 
 ## 4. Prerequisites
 
-* **Bun**: Version 1.3+ (or Node.js v20+ with npm)
-* **MongoDB**: Version 7.0+ or 8.0+ running locally on `localhost:27017`
-* **Bash**: Required for executing `setup.sh`
+- **Bun**: Version 1.3+ (required; the install, seed, and start scripts all invoke `bun` directly)
+- **MongoDB**: Version 7.0+ or 8.0+ running locally on `localhost:27017`
+- **Bash**: Required for executing `setup.sh`
 
 ---
 
 ## 5. MongoDB Behavior & Reset Lifecycle
 
-* **Connection**: PMan connects to MongoDB using the `MONGODB_URI` environment variable (defaults to `mongodb://localhost:27017/pman_db`).
-* **Health Check**: The endpoint `GET /api/v1/health` verifies both the HTTP server and active MongoDB connection status (`connected` vs `disconnected`).
-* **Seeded Baseline Reset**: Running `setup.sh --seed` or starting the application via `bun start` resets the database to the documented clean seed baseline.
-* **Ordinary Operations**: Browser refresh, sending requests, creating collections, editing variables, and collection runs preserve state in MongoDB.
+- **Connection**: PMan connects to MongoDB using the `MONGODB_URI` environment variable (defaults to `mongodb://localhost:27017/pman_db`).
+- **Health Check**: The endpoint `GET /api/v1/health` verifies both the HTTP server and active MongoDB connection status (`connected` vs `disconnected`).
+- **Seeded Baseline Reset**: Running `setup.sh --seed` or starting the application via `bun start` resets the database to the documented clean seed baseline.
+- **Ordinary Operations**: Browser refresh, sending requests, creating collections, editing variables, and collection runs preserve state in MongoDB.
 
 ---
 
 ## 6. Run Instructions
 
 ### Clean Installation & Seed
+
 From a clean checkout, run:
+
 ```bash
 bun install && bash setup.sh --seed
 ```
+
 This installs all dependencies across workspaces, generates missing local `.env` files from `.env.example`, checks that MongoDB is running, and seeds the database.
 
 ### Start the Application
+
 ```bash
 bun start
 ```
+
 This runs the prestart seed hook and starts both services concurrently:
-* **Frontend**: Accessible at `http://localhost:3000`
-* **Backend**: Accessible at `http://localhost:8000` (API routes under `/api/v1`)
+
+- **Frontend**: Accessible at `http://localhost:3000`
+- **Backend**: Accessible at `http://localhost:8000` (API routes under `/api/v1`)
 
 ---
 
 ## 7. Command Reference
 
-| Command | Purpose |
-|---|---|
-| `bun install` | Installs root, frontend, and backend dependencies |
-| `bash setup.sh --seed` | Verifies MongoDB and resets the database to the seed baseline |
-| `bash setup.sh --start` | Startup hook to ensure environment and database readiness |
-| `bun start` | Starts both backend (port 8000) and frontend (port 3000) concurrently |
-| `bun run dev:backend` | Starts backend in development watch mode |
-| `bun run dev:frontend` | Starts frontend Vite development server |
-| `bun run seed` | Re-seeds the MongoDB database directly |
-| `cd frontend && bun run build` | Builds the frontend production bundle to `frontend/dist` |
+| Command                        | Purpose                                                               |
+| ------------------------------ | --------------------------------------------------------------------- |
+| `bun install`                  | Installs root, frontend, and backend dependencies                     |
+| `bash setup.sh --seed`         | Verifies MongoDB and resets the database to the seed baseline         |
+| `bash setup.sh --start`        | Startup hook to ensure environment and database readiness             |
+| `bun start`                    | Starts both backend (port 8000) and frontend (port 3000) concurrently |
+| `bun run dev:backend`          | Starts backend in development watch mode                              |
+| `bun run dev:frontend`         | Starts frontend Vite development server                               |
+| `bun run seed`                 | Re-seeds the MongoDB database directly                                |
+| `cd frontend && bun run build` | Builds the frontend production bundle to `frontend/dist`              |
 
 ---
 
@@ -144,13 +152,14 @@ This runs the prestart seed hook and starts both services concurrently:
 
 Sign in using any of the seeded workspace accounts:
 
-| Profile / Account | Email | Password |
-|---|---|---|
-| **Alex Morgan** (Default) | `alex.morgan@pman.dev` | `password123` |
-| **Jordan Smith** | `jordan.smith@pman.dev` | `password123` |
-| **Taylor Johnson** | `taylor.johnson@pman.dev` | `password123` |
-| **Riley Parker** | `riley.parker@pman.dev` | `password123` |
-| **Casey Bennett** | `casey.bennett@pman.dev` | `password123` |
+| Profile / Account         | Email                     | Password      |
+| ------------------------- | ------------------------- | ------------- |
+| **Alex Morgan** (Default) | `alex.morgan@pman.dev`    | `password123` |
+| **Jordan Smith**          | `jordan.smith@pman.dev`   | `password123` |
+| **Taylor Johnson**        | `taylor.johnson@pman.dev` | `password123` |
+| **Riley Parker**          | `riley.parker@pman.dev`   | `password123` |
+| **Casey Bennett**         | `casey.bennett@pman.dev`  | `password123` |
 
 ### Profile Selection
+
 All accounts belong to the shared workspace and can switch profiles at any time via the top-right avatar menu. Data created by a profile (collections, environments, history) is scoped to that profile to demonstrate data isolation.
